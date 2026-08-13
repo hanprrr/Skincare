@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>品項計價系統</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="品項計價">
+<meta name="theme-color" content="#2b2622">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;500;600;700&family=Noto+Sans+TC:wght@300;400;500;600;700&display=swap');
+
+  :root{
+    --ink: #2b2622;
+    --ink-soft: #6b6259;
+    --paper: #f7f3ee;
+    --panel: #ffffff;
+    --line: #e4dcd2;
+    --accent: #8a6f52;
+    --accent-deep: #5f4b36;
+    --sage: #7c8c76;
+    --clay: #b5793f;
+    --danger: #a24444;
+    --radius: 14px;
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Noto Sans TC', sans-serif;
+    min-height: 100vh;
+  }
+
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  #screen-loading{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color: var(--ink-soft);
+    font-size: 13px;
+  }
+  #screen-loading.active{ display:flex; }
+
+  /* ---------- 首頁 ---------- */
+  #screen-home{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 24px;
+  }
+  #screen-home.active{ display:flex; }
+  .home-wrap{ max-width: 380px; width:100%; text-align:center; }
+  .eyebrow{
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .home-wrap h1{
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    font-size: 27px;
+    margin: 8px 0 6px;
+  }
+  .home-wrap .subtitle{
+    margin:0 0 32px;
+    font-size: 13.5px;
+    color: var(--ink-soft);
+  }
+  .sync-note{
+    font-size: 11.5px;
+    color: #a89d8c;
+    margin: 0 0 24px;
+  }
+  .btn-group{ display:flex; flex-direction:column; gap: 14px; }
+  .nav-btn{
+    display:flex;
+    align-items:center;
+    gap: 14px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 20px 22px;
+    text-decoration:none;
+    color: var(--ink);
+    text-align:left;
+    cursor:pointer;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .1s ease;
+    width:100%;
+    font-family:inherit;
+  }
+  .nav-btn:hover{ border-color: var(--accent); box-shadow: 0 4px 16px rgba(138,111,82,0.14); }
+  .nav-btn:active{ transform: scale(0.99); }
+  .nav-btn .icon{
+    width: 42px; height:42px;
+    border-radius: 50%;
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size: 19px;
+  }
+  .nav-btn.customer .icon{ background: rgba(181,121,63,0.14); color: var(--clay); }
+  .nav-btn.manage .icon{ background: rgba(124,140,118,0.16); color: var(--sage); }
+  .nav-btn .text .title{ font-size: 16px; font-weight: 700; margin-bottom: 2px; }
+  .nav-btn .text .desc{ font-size: 12.5px; color: var(--ink-soft); }
+
+  /* ---------- 共用內頁樣式 ---------- */
+  .page-wrap{ max-width: 720px; margin: 0 auto; padding: 28px 16px 210px; }
+  header.top{
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+    position:relative;
+    text-align:center;
+  }
+  header.top .eyebrow{ display:block; }
+  header.top h1{
+    font-family: 'Noto Serif TC', serif;
+    font-weight: 700;
+    font-size: 25px;
+    margin: 6px 0 4px;
+  }
+  header.top p{ margin:0; font-size: 13px; color: var(--ink-soft); }
+  .home-link{
+    position:absolute;
+    left:0; top:0;
+    font-size: 12px;
+    color: var(--ink-soft);
+    background:none;
+    border:1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .home-link:hover{ border-color: var(--accent); color: var(--accent-deep); }
+  .switch-link{
+    position:absolute;
+    right:0; top:0;
+    font-size: 12px;
+    color: var(--ink-soft);
+    background:none;
+    border:1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor:pointer;
+    font-family:inherit;
+  }
+  .switch-link:hover{ border-color: var(--accent); color: var(--accent-deep); }
+
+  .sync-pill{
+    text-align:center;
+    font-size: 11px;
+    color: #a89d8c;
+    margin-bottom: 18px;
+  }
+
+  .major-section{ margin-bottom: 26px; }
+  .major-head{ display:flex; align-items:center; gap:8px; margin-bottom: 12px; padding: 0 4px; }
+  .major-head .label{ font-family:'Noto Serif TC', serif; font-size: 18px; font-weight: 700; }
+  .dot{ width:9px;height:9px;border-radius:50%; display:inline-block; flex-shrink:0; }
+  .dot.apply{background:var(--clay);}
+  .dot.eat{background:var(--sage);}
+
+  /* 客人計價：手風琴 */
+  .accordion{ display:flex; flex-direction:column; gap: 8px; }
+  .acc-item{ background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow:hidden; }
+  .acc-header{ display:flex; align-items:center; justify-content:space-between; padding: 14px 16px; cursor:pointer; user-select:none; }
+  .acc-header .sub-label{ font-size: 15px; font-weight: 600; }
+  .acc-header .right{ display:flex; align-items:center; gap:10px; }
+  .acc-header .sub-count{ font-size: 12px; color: var(--ink-soft); }
+  .acc-header .chevron{
+    width:9px; height:9px;
+    border-right: 1.5px solid var(--accent-deep);
+    border-bottom: 1.5px solid var(--accent-deep);
+    transform: rotate(45deg);
+    transition: transform .2s ease;
+    margin-right:2px;
+  }
+  .acc-item.open .acc-header .chevron{ transform: rotate(-135deg); }
+  .acc-item.has-selected .acc-header .sub-label::after{
+    content: ""; display:inline-block; width:6px; height:6px; border-radius:50%;
+    background: var(--accent); margin-left: 8px; vertical-align: middle;
+  }
+  .acc-body{ max-height:0; overflow:hidden; transition: max-height .25s ease; }
+  .acc-item.open .acc-body{ max-height: 3000px; }
+  .acc-body-inner{ padding: 0 12px 12px; display:flex; flex-direction:column; gap:7px; }
+
+  .item{
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 11px 13px;
+    display:flex;
+    align-items:center;
+    gap: 11px;
+    transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+    flex-wrap: wrap;
+  }
+  .item.selected{ border-color: var(--accent); background: #fff; box-shadow: 0 1px 8px rgba(138,111,82,0.14); }
+  .item .check{
+    width: 22px; height:22px; border-radius: 7px; border: 1.5px solid #c9beae;
+    flex-shrink:0; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    background: var(--panel); transition: all .15s ease;
+  }
+  .item.selected .check{ background: var(--accent); border-color: var(--accent); }
+  .item.selected .check::after{ content:"✓"; color:#fff; font-size: 13px; font-weight:700; }
+  .item .info{ flex:1; min-width:0; cursor:pointer; }
+  .item .name{ font-size: 15px; font-weight: 500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .item .meta{ font-size: 12px; color: var(--ink-soft); margin-top:2px; display:flex; gap:8px; flex-wrap:wrap; }
+  .item .meta .sep{ color: #d8cfc2; }
+  .qty-control{ display:flex; align-items:center; gap: 8px; flex-shrink:0; }
+  .qty-control button{
+    width: 26px; height:26px; border-radius: 50%; border: 1px solid var(--line);
+    background: var(--panel); font-size: 15px; color: var(--accent-deep); cursor:pointer;
+    display:flex; align-items:center; justify-content:center; line-height:1;
+  }
+  .qty-control button:active{ background: var(--line); }
+  .qty-control .qty-num{ min-width: 44px; text-align:center; font-size: 13px; font-weight:600; white-space:nowrap; }
+  .dose-row{ width:100%; display:flex; align-items:center; gap:8px; }
+  .dose-input{
+    flex:1;
+    min-width:0;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 14px;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .dose-input:focus{ outline:none; border-color: var(--accent); }
+  .item .subtotal{ width: 100%; text-align:right; font-size: 14px; font-weight:600; color: var(--accent-deep); flex-shrink:0; }
+  .item .subtotal.inline{ width:auto; margin-left:auto; }
+  .item .bottle-hint{
+    width: 100%;
+    text-align:right;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--accent-deep);
+    margin-top: 2px;
+  }
+
+  /* 擦的保養品：下拉選單 */
+  .dropdown-list{ display:flex; flex-direction:column; gap: 10px; }
+  .dropdown-row{
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 13px 15px;
+  }
+  .dropdown-row.selected{ border-color: var(--accent); box-shadow: 0 1px 8px rgba(138,111,82,0.14); }
+  .dropdown-row .row-label{
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-deep);
+    margin-bottom: 8px;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+  .dropdown-row .row-label .sel-dot{
+    width:6px; height:6px; border-radius:50%; background: var(--accent);
+  }
+  .dropdown-row select{
+    width:100%;
+    padding: 11px 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    font-size: 15px;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: inherit;
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'><path d='M6 8l4 4 4-4' stroke='%235f4b36' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 34px;
+  }
+  .dropdown-row select:disabled{ color: #a89d8c; }
+  .dropdown-row select:focus{ outline:none; border-color: var(--accent); }
+  .dropdown-row .selected-detail{
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--line);
+    display:flex;
+    align-items:center;
+    gap: 11px;
+  }
+  .dropdown-row .selected-detail .meta{
+    flex:1;
+    min-width:0;
+    font-size: 12px;
+    color: var(--ink-soft);
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .dropdown-row .selected-detail .meta .sep{ color: #d8cfc2; }
+
+  .empty-hint{ font-size: 12.5px; color: #a89d8c; text-align:center; padding: 10px 0 4px; }
+  .empty-hint.boxed{ padding: 14px 0; border: 1px dashed var(--line); border-radius: var(--radius); }
+
+  .summary-bar{
+    position: fixed; left:0; right:0; bottom:0;
+    background: var(--ink); color: #fdfbf8;
+    padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+    display:flex; flex-direction:column;
+    box-shadow: 0 -6px 24px rgba(0,0,0,0.18);
+    z-index: 40;
+  }
+  .summary-bar .summary-row{
+    display:flex; align-items:center; justify-content:space-between;
+    width:100%;
+  }
+  .summary-bar .summary-left{ min-width:0; }
+  .summary-bar .count{ font-size: 12px; color: #cfc6b8; margin-bottom: 2px; }
+  .summary-bar .total{ font-family:'Noto Serif TC', serif; font-size: 26px; font-weight:700; color:#fff; }
+  .summary-bar .discount-info{ font-size: 14px; font-weight:600; color: #f0dcc0; margin-top: 5px; }
+  .summary-bar .coupon-info{ font-size: 14px; font-weight:600; color: #c9e4c5; margin-top: 5px; }
+  .summary-bar .coupon-note{ font-size: 10.5px; color: #a89d8c; margin-top: 2px; }
+  .summary-bar .final-total-info{
+    font-family:'Noto Serif TC', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #fff;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.18);
+  }
+  .summary-bar .action-buttons{
+    display:flex;
+    flex-direction:column;
+    gap: 8px;
+    flex-shrink:0;
+    margin-left: 12px;
+  }
+  .summary-bar .clear-btn{
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.25);
+    color: #fff; font-size: 12px; padding: 8px 16px; border-radius: 999px; cursor:pointer;
+    white-space:nowrap;
+  }
+  .summary-bar .clear-btn:hover{ background: rgba(255,255,255,0.18); }
+
+  .member-toggle-bar{
+    display:flex;
+    align-items:center;
+    gap: 9px;
+    font-size: 12.5px;
+    color: #e9e3da;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    cursor:pointer;
+  }
+  .member-toggle-bar input[type="checkbox"]{
+    width: 17px; height:17px;
+    accent-color: var(--accent);
+    flex-shrink:0;
+  }
+
+  /* 管理品項 */
+  .sub-section{ margin-bottom: 14px; }
+  .sub-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom: 8px; }
+  .sub-head .sub-label{ font-size: 13.5px; font-weight: 600; color: var(--accent-deep); }
+  .add-btn{
+    background:none; border:1px solid var(--line); color: var(--accent-deep);
+    font-size: 12px; padding: 4px 11px; border-radius: 999px; cursor:pointer; font-weight:500;
+  }
+  .add-btn:hover{ background: var(--panel); border-color: var(--accent);}
+  .item-list{ display:flex; flex-direction:column; gap:7px; }
+  .manage-item{
+    background: var(--panel); border: 1px solid var(--line); border-radius: 11px;
+    padding: 11px 13px; display:flex; align-items:center; gap: 11px;
+  }
+  .manage-item .info{ flex:1; min-width:0; }
+  .manage-item .name{ font-size: 15px; font-weight: 500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .manage-item .meta{ font-size: 12px; color: var(--ink-soft); margin-top:2px; display:flex; gap:8px; flex-wrap:wrap; }
+  .manage-item .meta .sep{ color: #d8cfc2; }
+  .manage-item .edit-btn{
+    background:none; border: 1px solid var(--line); border-radius: 999px; color: var(--accent-deep);
+    font-size: 12px; padding: 5px 12px; cursor:pointer; flex-shrink:0;
+  }
+  .manage-item .edit-btn:hover{ background: var(--paper); }
+
+  /* Modal */
+  .modal-backdrop{
+    position: fixed; inset:0; background: rgba(43,38,34,0.42);
+    display:none; align-items:center; justify-content:center; padding: 20px; z-index: 50; overflow-y:auto;
+  }
+  .modal-backdrop.show{ display:flex; }
+  .modal{ background: var(--panel); border-radius: 18px; padding: 24px; width: 100%; max-width: 360px; margin:auto; }
+  .modal h3{ font-family:'Noto Serif TC', serif; margin: 0 0 16px; font-size: 18px; }
+  .usage-modal{ max-width: 420px; }
+  .usage-text{
+    white-space: pre-wrap;
+    font-family: inherit;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px;
+    max-height: 50vh;
+    overflow-y: auto;
+    margin: 0;
+    text-align: left;
+  }
+  .field{ margin-bottom: 14px; }
+  .field label{ display:block; font-size: 12px; color: var(--ink-soft); margin-bottom: 6px; }
+  .field input, .field select{
+    width:100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 9px;
+    font-size: 15px; background: var(--paper); color: var(--ink); font-family: inherit;
+  }
+  .field input:focus, .field select:focus{ outline:none; border-color: var(--accent); }
+  .checkbox-label{
+    display:flex;
+    align-items:center;
+    gap: 9px;
+    font-size: 14px;
+    color: var(--ink);
+    cursor:pointer;
+  }
+  .checkbox-label input[type="checkbox"]{
+    width: 18px; height: 18px;
+    accent-color: var(--accent);
+    flex-shrink:0;
+  }
+  .field .row2{ display:flex; gap:10px; }
+  .field .row2 > div{ flex:1; }
+  .modal-actions{ display:flex; gap: 10px; margin-top: 18px; }
+  .modal-actions button{
+    flex:1; padding: 11px 0; border-radius: 9px; border: none; font-size: 14px;
+    font-weight:600; cursor:pointer; font-family: inherit;
+  }
+  .btn-primary{ background: var(--accent); color:#fff; }
+  .btn-primary:hover{ background: var(--accent-deep); }
+  .btn-secondary{ background: var(--paper); color: var(--ink-soft); border:1px solid var(--line) !important; }
+  .btn-secondary:hover{ background: var(--line); }
+  .btn-delete{
+    background:none; border:none; color: var(--danger); font-size: 12px; cursor:pointer;
+    margin-top: 4px; text-decoration: underline; display:block; margin-left:auto; margin-right:auto;
+  }
+  .save-status{
+    font-size: 11px;
+    color: #a89d8c;
+    text-align:center;
+    margin-top: 10px;
+    min-height: 14px;
+  }
+  .save-toast{
+    position: fixed;
+    top: 18px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: var(--ink);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .save-toast.show{
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<div class="save-toast" id="save-toast"></div>
+
+<!-- ---------- 客人計價畫面 ---------- -->
+<div class="screen active" id="screen-customer">
+  <div class="page-wrap">
+    <header class="top">
+      <button class="switch-link" data-goto="manage">管理品項</button>
+      <div class="eyebrow">SKINCARE &amp; SUPPLEMENT</div>
+      <h1>品項計價系統</h1>
+      <p>依項目選擇適合的品項，當下算總金額</p>
+    </header>
+
+    <div class="major-section">
+      <div class="major-head"><span class="dot apply"></span><span class="label">擦的保養品</span></div>
+      <div class="dropdown-list" id="apply-dropdown-list"></div>
+    </div>
+
+    <div class="major-section">
+      <div class="major-head"><span class="dot eat"></span><span class="label">吃的保健食品</span></div>
+      <div class="accordion" id="eat-accordion"></div>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <label class="member-toggle-bar">
+      <input type="checkbox" id="member-toggle">
+      <span>使用會員折扣（品項打8折，最高折NT$1000）</span>
+    </label>
+    <div class="summary-row">
+      <div class="summary-left">
+        <div class="count" id="count-text">尚未選擇品項</div>
+        <div class="total" id="total-text">NT$ 0</div>
+        <div class="discount-info" id="discount-info" style="display:none;"></div>
+        <div class="coupon-info" id="coupon-info" style="display:none;"></div>
+        <div class="final-total-info" id="final-total-info" style="display:none;"></div>
+        <div class="coupon-note" id="coupon-note" style="display:none;"></div>
+      </div>
+      <div class="action-buttons">
+        <button class="clear-btn" id="usage-btn">使用說明</button>
+        <button class="clear-btn" id="clear-btn">清空重新選</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- 管理品項畫面 ---------- -->
+<div class="screen" id="screen-manage">
+  <div class="page-wrap" style="padding-bottom:60px;">
+    <header class="top">
+      <button class="switch-link" data-goto="customer">客人計價</button>
+      <div class="eyebrow">SKINCARE &amp; SUPPLEMENT</div>
+      <h1>管理品項</h1>
+      <p>建立品項庫，換裝置會自動同步</p>
+    </header>
+
+
+    <div class="major-section">
+      <div class="major-head"><span class="dot apply"></span><span class="label">擦的保養品</span></div>
+      <div id="apply-subsections"></div>
+    </div>
+
+    <div class="major-section">
+      <div class="major-head"><span class="dot eat"></span><span class="label">吃的保健食品</span></div>
+      <div class="sub-section">
+        <div class="sub-head">
+          <span class="sub-label">保健食品</span>
+          <button class="add-btn" id="add-eat-btn">＋ 新增品項</button>
+        </div>
+        <div class="item-list" id="list-eat"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- 使用說明 Modal ---------- -->
+<div class="modal-backdrop" id="usage-modal-backdrop">
+  <div class="modal usage-modal">
+    <h3>使用說明</h3>
+    <pre class="usage-text" id="usage-text"></pre>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="usage-close">關閉</button>
+      <button class="btn-primary" id="usage-copy">複製文字</button>
+    </div>
+  </div>
+</div>
+
+<!-- ---------- 新增/編輯品項 Modal ---------- -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal">
+    <h3 id="modal-title">新增品項</h3>
+    <div class="field">
+      <label>品項名稱</label>
+      <input type="text" id="input-name" placeholder="例如：A款洗面乳">
+    </div>
+    <div class="field">
+      <label>價格（元／罐）</label>
+      <input type="number" id="input-price" placeholder="例如：780" min="0">
+    </div>
+    <div class="field">
+      <label>分類</label>
+      <select id="input-cat"></select>
+    </div>
+    <div class="field" id="field-duration">
+      <label>可使用幾個月（顯示給客人看，可留空；可填範圍如 2-3）</label>
+      <input type="text" id="input-duration" placeholder="例如：2 或 2-3">
+    </div>
+    <div class="field" id="field-eat-info" style="display:none;">
+      <label>每罐含量（填了才能在客人計價時自動換算罐數）</label>
+      <div class="row2">
+        <div>
+          <select id="input-unit">
+            <option value="顆">顆</option>
+            <option value="匙">匙</option>
+          </select>
+        </div>
+        <div>
+          <input type="number" id="input-count" placeholder="一罐幾顆／幾匙" min="0">
+        </div>
+      </div>
+      <div style="font-size:11px;color:#a89d8c;margin-top:6px;">每天要吃幾顆／幾匙由你在「客人計價」畫面現場輸入，因為每個客人用量不同。</div>
+    </div>
+    <div class="field">
+      <label class="checkbox-label">
+        <input type="checkbox" id="input-discountable" checked>
+        <span>會員可打折</span>
+      </label>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="modal-cancel">取消</button>
+      <button class="btn-primary" id="modal-save">儲存</button>
+    </div>
+    <div id="delete-wrap" style="display:none;">
+      <button class="btn-delete" id="modal-delete">刪除此品項</button>
+    </div>
+    <div class="save-status" id="save-status"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'skincare_calc_items_v3';
+
+  const APPLY_SUBS = [
+    { key: 'cleansing-oil', label: '卸妝乳' },
+    { key: 'cleanser',      label: '洗面乳' },
+    { key: 'toner',         label: '化妝水' },
+    { key: 'serum',         label: '精華液' },
+    { key: 'cream-am',      label: '乳霜（早）' },
+    { key: 'cream-pm',      label: '乳霜（晚）' },
+    { key: 'sunscreen',     label: '防曬' },
+    { key: 'mask',          label: '面膜' },
+    { key: 'functional',    label: '機能性' },
+  ];
+
+  // 管理品項畫面顯示用：多了「乳霜（早晚可用）」這個管理分類，
+  // 這類品項在客人計價畫面會同時出現在「乳霜（早）」跟「乳霜（晚）」的下拉選單裡。
+  const MANAGE_SUBS = [
+    { key: 'cleansing-oil', label: '卸妝乳' },
+    { key: 'cleanser',      label: '洗面乳' },
+    { key: 'toner',         label: '化妝水' },
+    { key: 'serum',         label: '精華液' },
+    { key: 'cream-am',      label: '乳霜（早）' },
+    { key: 'cream-pm',      label: '乳霜（晚）' },
+    { key: 'cream-both',    label: '乳霜（早晚可用）' },
+    { key: 'sunscreen',     label: '防曬' },
+    { key: 'mask',          label: '面膜' },
+    { key: 'functional',    label: '機能性' },
+  ];
+
+  const defaultItems = [
+    { id: 'a1', name: '溫和卸妝乳', price: 780, cat: 'apply', sub: 'cleansing-oil', duration: null },
+    { id: 'a2', name: '膠原修護精華', price: 1200, cat: 'apply', sub: 'serum', duration: 2 },
+    { id: 'e1', name: 'skin膚亮膠原飲', price: 650, cat: 'eat', sub: '', count: 30, unit: '顆' },
+    { id: 'e2', name: '魚油', price: 890, cat: 'eat', sub: '', count: 60, unit: '顆' },
+  ];
+
+  // 首次載入或更新程式後，會自動把這批品項補進既有的品項庫（不會重複、不會覆蓋你已編輯的內容）。
+  const SEED_ITEMS = [
+    { id: 'seed-cleansing-1', name: '花果卸妝乳',     price: 2400, cat: 'apply', sub: 'cleansing-oil', duration: '6' },
+    { id: 'seed-cleansing-2', name: '淨透卸妝乳',     price: 825,  cat: 'apply', sub: 'cleansing-oil', duration: '1.5' },
+    { id: 'seed-cleanser-1',  name: '賦活洗面乳',     price: 1250, cat: 'apply', sub: 'cleanser', duration: '6' },
+    { id: 'seed-cleanser-2',  name: '深層潔膚膠',     price: 1700, cat: 'apply', sub: 'cleanser', duration: '3-4' },
+    { id: 'seed-toner-1',     name: '水潤化妝水',     price: 750,  cat: 'apply', sub: 'toner', duration: '2-3' },
+    { id: 'seed-toner-2',     name: '賦活化妝水',     price: 1350, cat: 'apply', sub: 'toner', duration: '2-3' },
+    { id: 'seed-toner-3',     name: '平衡化妝水',     price: 690,  cat: 'apply', sub: 'toner', duration: '2-3' },
+    { id: 'seed-toner-4',     name: '時光金鑰化妝水', price: 3950, cat: 'apply', sub: 'toner', duration: '2-3' },
+    { id: 'seed-serum-1',     name: '安敏精華液',     price: 3500, cat: 'apply', sub: 'serum', duration: '1-1.5' },
+    { id: 'seed-cream-1',     name: '水潤凝霜',       price: 1390, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
+    { id: 'seed-cream-2',     name: '賦活乳霜',       price: 2420, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
+    { id: 'seed-cream-3',     name: '緊緻彈力霜',     price: 2940, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
+    { id: 'seed-cream-4',     name: '時光金鑰 輕質',  price: 9800, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
+    { id: 'seed-cream-5',     name: '時光金鑰 豐潤',  price: 9800, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
+    { id: 'seed-cream-6',     name: '極潤蛋白霜',     price: 1250, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
+    { id: 'seed-cream-7',     name: '玫瑰煥采眼唇霜', price: 3180, cat: 'apply', sub: 'cream-both', duration: '1' },
+    { id: 'seed-sunscreen-1', name: '多重防曬乳',     price: 1280, cat: 'apply', sub: 'sunscreen', duration: null },
+    { id: 'seed-sunscreen-2', name: 'BR無色防曬乳',   price: 1380, cat: 'apply', sub: 'sunscreen', duration: null },
+    { id: 'seed-functional-1', name: '痘安瓶',         price: 500,  cat: 'apply', sub: 'functional', duration: null },
+  ];
+
+  let items = [];
+  let selections = {};      // 保健食品（吃的）的選擇：{ itemId: qty | {months,dailyDose} }
+  let categorySelections = {}; // 保養品（擦的）的選擇：{ subKey: { itemId, qty } } — 每個分類獨立記錄，同一品項在早/晚都出現時不會互相干擾
+  let openState = {};
+  let editingId = null;
+
+  function fmt(n){ return 'NT$ ' + Number(n).toLocaleString('zh-Hant-TW'); }
+
+  let saveToastTimer = null;
+  function showSaveToast(msg){
+    const el = document.getElementById('save-toast');
+    if(!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    if(saveToastTimer) clearTimeout(saveToastTimer);
+    saveToastTimer = setTimeout(() => { el.classList.remove('show'); }, 1800);
+  }
+  function escapeHtml(str){
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  const CLOUD_KEY = 'items_v3';
+
+  function withTimeout(promise, ms){
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+    ]);
+  }
+
+  // ---------- 儲存：本機瀏覽器 localStorage（立即） + 雲端（背景悄悄同步，不卡畫面） ----------
+  function loadItems(){
+    let base;
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        base = (Array.isArray(parsed) && parsed.length) ? parsed : defaultItems.slice();
+      } else {
+        base = defaultItems.slice();
+      }
+    }catch(e){
+      base = defaultItems.slice();
+    }
+    // 自動補上新加入的預設品項（只補缺少的，不覆蓋、不重複）
+    const existingIds = new Set(base.map(i => i.id));
+    let added = false;
+    SEED_ITEMS.forEach(seed => {
+      if(!existingIds.has(seed.id)){
+        base.push(Object.assign({}, seed));
+        added = true;
+      }
+    });
+    if(added){
+      try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(base)); }catch(e){ /* ignore */ }
+    }
+    return base;
+  }
+
+  function saveItems(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }catch(e){ /* ignore */ }
+    // 背景悄悄同步到雲端，失敗也不影響畫面
+    try{
+      if(window.storage && typeof window.storage.set === 'function'){
+        withTimeout(window.storage.set(CLOUD_KEY, JSON.stringify(items), false), 6000).catch(() => {});
+      }
+    }catch(e){ /* ignore */ }
+  }
+
+  // 打開時在背景抓一次雲端資料，用「哪一份比較新」來合併，不會讓舊的雲端資料蓋掉你剛剛的修改
+  async function syncFromCloudInBackground(){
+    try{
+      if(!window.storage || typeof window.storage.get !== 'function') return;
+      const res = await withTimeout(window.storage.get(CLOUD_KEY, false), 6000);
+      if(!res || !res.value) return;
+      const cloudItems = JSON.parse(res.value);
+      if(!Array.isArray(cloudItems) || !cloudItems.length) return;
+
+      const localMap = new Map(items.map(li => [li.id, li]));
+      const merged = [];
+      const seenIds = new Set();
+
+      cloudItems.forEach(ci => {
+        const li = localMap.get(ci.id);
+        if(li && (li.updatedAt || 0) > (ci.updatedAt || 0)){
+          merged.push(li); // 本機比雲端新（可能雲端還沒同步到），保留本機版本
+        } else {
+          merged.push(ci); // 雲端比較新，或本機沒有這筆
+        }
+        seenIds.add(ci.id);
+      });
+      // 本機還沒同步上去的品項（例如剛離線新增的）也保留
+      items.forEach(li => { if(!seenIds.has(li.id)){ merged.push(li); seenIds.add(li.id); } });
+
+      const changed = JSON.stringify(merged) !== JSON.stringify(items);
+      items = merged;
+      if(changed){
+        try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }catch(e){ /* ignore */ }
+        const activeScreen = document.querySelector('.screen.active');
+        if(activeScreen && activeScreen.id === 'screen-customer') renderCustomer();
+        if(activeScreen && activeScreen.id === 'screen-manage') renderManage();
+      }
+    }catch(e){ /* 雲端沒回應或環境不支援，安靜忽略，本機資料照常使用 */ }
+  }
+
+  // ---------- 畫面切換 ----------
+  function showScreen(name){
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById('screen-' + name);
+    if(target) target.classList.add('active');
+    if(name === 'customer') renderCustomer();
+    if(name === 'manage') renderManage();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('[data-goto]').forEach(btn => {
+    btn.addEventListener('click', () => showScreen(btn.dataset.goto));
+  });
+
+  // ---------- 保健食品換算邏輯 ----------
+  // 若品項有 count（一罐含量），客人計價時現場輸入「一天吃幾顆/匙」+「幾個月」，
+  // 自動換算需要幾罐；若品項沒有填 count，選擇的數字就直接當作「罐數」。
+  function eatItemUsesDoseMode(item){
+    return item.count != null && item.count > 0;
+  }
+  function computeEatCalc(item, selVal){
+    if(eatItemUsesDoseMode(item) && selVal && typeof selVal === 'object'){
+      const months = selVal.months || 1;
+      const dailyDose = selVal.dailyDose;
+      if(!dailyDose || dailyDose <= 0){
+        return { mode: 'dose', months, bottles: 0, subtotal: 0, ready: false };
+      }
+      const totalUnits = dailyDose * 30 * months;
+      const bottles = Math.ceil(totalUnits / item.count);
+      return { mode: 'dose', months, bottles, subtotal: bottles * item.price, ready: true };
+    }
+    const bottles = typeof selVal === 'number' ? selVal : 0;
+    return { mode: 'bottles', months: null, bottles, subtotal: bottles * item.price, ready: true };
+  }
+
+  // ---------- 客人計價畫面 ----------
+  const applyDropdownListEl = document.getElementById('apply-dropdown-list');
+  const eatAccEl = document.getElementById('eat-accordion');
+  const totalTextEl = document.getElementById('total-text');
+  const countTextEl = document.getElementById('count-text');
+
+  function getItemsForApplySub(subKey){
+    return items.filter(i => {
+      if(i.cat !== 'apply') return false;
+      if(i.sub === subKey) return true;
+      // 乳霜「早晚可用」的品項，同時出現在乳霜（早）跟乳霜（晚）的下拉選單裡
+      if(i.sub === 'cream-both' && (subKey === 'cream-am' || subKey === 'cream-pm')) return true;
+      return false;
+    });
+  }
+
+  function renderCustomer(){
+    applyDropdownListEl.innerHTML = '';
+    APPLY_SUBS.forEach(subDef => {
+      const subItems = getItemsForApplySub(subDef.key);
+      applyDropdownListEl.appendChild(renderDropdownRow(subDef.key, subDef.label, subItems));
+    });
+
+    eatAccEl.innerHTML = '';
+    const eatItems = items.filter(i => i.cat === 'eat');
+    eatAccEl.appendChild(renderAccordionSection('eat', '保健食品', eatItems, 'eat'));
+
+    updateSummary();
+  }
+
+  function getCategorySelectedItem(subKey, subItems){
+    const sel = categorySelections[subKey];
+    if(!sel) return null;
+    return subItems.find(i => i.id === sel.itemId) || null;
+  }
+
+  function setCategorySelection(subKey, itemId){
+    if(itemId){
+      categorySelections[subKey] = { itemId, qty: 1 };
+    } else {
+      delete categorySelections[subKey];
+    }
+    renderCustomer();
+  }
+
+  function changeCategoryQty(subKey, delta){
+    const sel = categorySelections[subKey];
+    if(!sel) return;
+    const next = (sel.qty || 1) + delta;
+    if(next <= 0){
+      delete categorySelections[subKey];
+    } else {
+      sel.qty = next;
+    }
+    renderCustomer();
+  }
+
+  function renderDropdownRow(subKey, label, subItems){
+    const row = document.createElement('div');
+    const selectedItem = getCategorySelectedItem(subKey, subItems);
+    row.className = 'dropdown-row' + (selectedItem ? ' selected' : '');
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'row-label';
+    labelEl.innerHTML = `<span>${escapeHtml(label)}</span>` + (selectedItem ? '<span class="sel-dot"></span>' : '');
+    row.appendChild(labelEl);
+
+    const select = document.createElement('select');
+    if(subItems.length === 0){
+      select.disabled = true;
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = '尚無品項，請至「管理品項」新增';
+      select.appendChild(opt);
+    } else {
+      const blankOpt = document.createElement('option');
+      blankOpt.value = '';
+      blankOpt.textContent = '— 尚未選擇 —';
+      select.appendChild(blankOpt);
+      subItems.forEach(i => {
+        const opt = document.createElement('option');
+        opt.value = i.id;
+        opt.textContent = `${i.name} · ${fmt(i.price)}`;
+        if(selectedItem && selectedItem.id === i.id) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+    select.addEventListener('change', (e) => setCategorySelection(subKey, e.target.value));
+    row.appendChild(select);
+
+    if(selectedItem){
+      const qty = (categorySelections[subKey] && categorySelections[subKey].qty) || 1;
+      const detail = document.createElement('div');
+      detail.className = 'selected-detail';
+
+      let metaParts = [`${fmt(selectedItem.price)} / 罐`];
+      if(selectedItem.duration){ metaParts.push(`可用約 ${selectedItem.duration} 個月`); }
+      const metaHtml = metaParts.map(escapeHtml).join('<span class="sep">·</span>');
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      meta.innerHTML = metaHtml;
+      detail.appendChild(meta);
+
+      const qtyControl = document.createElement('div');
+      qtyControl.className = 'qty-control';
+      const minus = document.createElement('button');
+      minus.textContent = '−';
+      minus.addEventListener('click', () => changeCategoryQty(subKey, -1));
+      const num = document.createElement('span');
+      num.className = 'qty-num';
+      num.textContent = qty;
+      const plus = document.createElement('button');
+      plus.textContent = '＋';
+      plus.addEventListener('click', () => changeCategoryQty(subKey, 1));
+      qtyControl.appendChild(minus);
+      qtyControl.appendChild(num);
+      qtyControl.appendChild(plus);
+      detail.appendChild(qtyControl);
+
+      const subtotal = document.createElement('div');
+      subtotal.className = 'subtotal inline';
+      subtotal.textContent = fmt(selectedItem.price * qty);
+      detail.appendChild(subtotal);
+
+      row.appendChild(detail);
+    }
+
+    return row;
+  }
+
+  function renderAccordionSection(stateKey, label, subItems, cat){
+    const isOpen = !!openState[stateKey];
+    const hasSelected = subItems.some(i => selections[i.id]);
+
+    const accItem = document.createElement('div');
+    accItem.className = 'acc-item' + (isOpen ? ' open' : '') + (hasSelected ? ' has-selected' : '');
+
+    const header = document.createElement('div');
+    header.className = 'acc-header';
+    header.innerHTML = `
+      <span class="sub-label">${escapeHtml(label)}</span>
+      <span class="right">
+        <span class="sub-count">${subItems.length} 款</span>
+        <span class="chevron"></span>
+      </span>
+    `;
+    header.addEventListener('click', () => {
+      openState[stateKey] = !openState[stateKey];
+      renderCustomer();
+    });
+    accItem.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'acc-body';
+    const bodyInner = document.createElement('div');
+    bodyInner.className = 'acc-body-inner';
+
+    if(subItems.length === 0){
+      bodyInner.innerHTML = '<div class="empty-hint">尚無品項，請至「管理品項」新增</div>';
+    } else {
+      subItems.forEach(i => bodyInner.appendChild(renderCustomerItem(i, cat)));
+    }
+    body.appendChild(bodyInner);
+    accItem.appendChild(body);
+
+    return accItem;
+  }
+
+  function renderCustomerItem(item, cat){
+    const rawVal = selections[item.id];
+    const isSelected = rawVal !== undefined;
+    const el = document.createElement('div');
+    el.className = 'item' + (isSelected ? ' selected' : '');
+
+    const check = document.createElement('div');
+    check.className = 'check';
+    check.addEventListener('click', () => toggleItem(item.id));
+
+    const info = document.createElement('div');
+    info.className = 'info';
+    info.addEventListener('click', () => toggleItem(item.id));
+
+    let metaParts = [`${fmt(item.price)} / 罐`];
+    if(item.cat === 'apply' && item.duration){ metaParts.push(`可用約 ${item.duration} 個月`); }
+    if(item.cat === 'eat' && item.count){ metaParts.push(`每罐 ${item.count} ${item.unit || '顆'}`); }
+    const metaHtml = metaParts.map(escapeHtml).join('<span class="sep">·</span>');
+    info.innerHTML = `<div class="name">${escapeHtml(item.name)}</div><div class="meta">${metaHtml}</div>`;
+
+    el.appendChild(check);
+    el.appendChild(info);
+
+    if(isSelected){
+      const doseMode = item.cat === 'eat' && eatItemUsesDoseMode(item);
+
+      if(doseMode){
+        const unitLabel = item.unit || '顆';
+        const sel = rawVal; // { months, dailyDose }
+        const calc = computeEatCalc(item, sel);
+
+        const doseRow = document.createElement('div');
+        doseRow.className = 'dose-row';
+
+        const doseInput = document.createElement('input');
+        doseInput.type = 'number';
+        doseInput.className = 'dose-input';
+        doseInput.min = '0';
+        doseInput.step = '0.5';
+        doseInput.placeholder = `一天吃幾${unitLabel}`;
+        doseInput.value = sel.dailyDose != null ? sel.dailyDose : '';
+        doseInput.addEventListener('click', (e) => e.stopPropagation());
+        doseInput.addEventListener('input', (e) => {
+          const num = e.target.value.trim() === '' ? null : parseFloat(e.target.value);
+          sel.dailyDose = (num && num > 0) ? num : null;
+          const newCalc = computeEatCalc(item, sel);
+          const subtotalEl = document.getElementById('eat-subtotal-' + item.id);
+          const hintEl = document.getElementById('eat-hint-' + item.id);
+          if(subtotalEl) subtotalEl.textContent = (newCalc.ready && newCalc.bottles > 0) ? fmt(newCalc.subtotal) : '—';
+          if(hintEl) hintEl.textContent = (newCalc.ready && newCalc.bottles > 0) ? `共需 ${newCalc.bottles} 罐` : '請輸入每天用量';
+          updateSummary();
+        });
+        doseRow.appendChild(doseInput);
+
+        const monthsControl = document.createElement('div');
+        monthsControl.className = 'qty-control';
+        const minus = document.createElement('button');
+        minus.textContent = '−';
+        minus.addEventListener('click', (e) => { e.stopPropagation(); changeMonths(item.id, -1); });
+        const num = document.createElement('span');
+        num.className = 'qty-num';
+        num.textContent = (sel.months || 1) + ' 個月';
+        const plus = document.createElement('button');
+        plus.textContent = '＋';
+        plus.addEventListener('click', (e) => { e.stopPropagation(); changeMonths(item.id, 1); });
+        monthsControl.appendChild(minus);
+        monthsControl.appendChild(num);
+        monthsControl.appendChild(plus);
+        doseRow.appendChild(monthsControl);
+
+        el.appendChild(doseRow);
+
+        const subtotal = document.createElement('div');
+        subtotal.className = 'subtotal';
+        subtotal.id = 'eat-subtotal-' + item.id;
+        subtotal.textContent = (calc.ready && calc.bottles > 0) ? fmt(calc.subtotal) : '—';
+        el.appendChild(subtotal);
+
+        const hint = document.createElement('div');
+        hint.className = 'bottle-hint';
+        hint.id = 'eat-hint-' + item.id;
+        hint.textContent = (calc.ready && calc.bottles > 0) ? `共需 ${calc.bottles} 罐` : '請輸入每天用量';
+        el.appendChild(hint);
+
+      } else {
+        // 沒有填「每罐含量」的品項：退回直接選罐數
+        const qty = rawVal;
+        const qtyControl = document.createElement('div');
+        qtyControl.className = 'qty-control';
+        const minus = document.createElement('button');
+        minus.textContent = '−';
+        minus.addEventListener('click', (e) => { e.stopPropagation(); changeQty(item.id, -1); });
+        const num = document.createElement('span');
+        num.className = 'qty-num';
+        num.textContent = item.cat === 'eat' ? (qty + ' 罐') : qty;
+        const plus = document.createElement('button');
+        plus.textContent = '＋';
+        plus.addEventListener('click', (e) => { e.stopPropagation(); changeQty(item.id, 1); });
+        qtyControl.appendChild(minus);
+        qtyControl.appendChild(num);
+        qtyControl.appendChild(plus);
+        el.appendChild(qtyControl);
+
+        const subtotal = document.createElement('div');
+        subtotal.className = 'subtotal inline';
+        subtotal.textContent = fmt(item.price * qty);
+        el.appendChild(subtotal);
+      }
+    }
+
+    return el;
+  }
+
+  function toggleItem(id){
+    if(selections[id] !== undefined){
+      delete selections[id];
+      renderCustomer();
+      return;
+    }
+    const item = items.find(i => i.id === id);
+    if(item && item.cat === 'eat' && eatItemUsesDoseMode(item)){
+      selections[id] = { months: 1, dailyDose: null };
+    } else {
+      selections[id] = 1;
+    }
+    renderCustomer();
+  }
+  function changeMonths(id, delta){
+    const sel = selections[id];
+    if(!sel || typeof sel !== 'object') return;
+    const next = (sel.months || 1) + delta;
+    sel.months = next <= 0 ? 1 : next;
+    renderCustomer();
+  }
+  function changeQty(id, delta){
+    const current = typeof selections[id] === 'number' ? selections[id] : 0;
+    const next = current + delta;
+    if(next <= 0) delete selections[id];
+    else selections[id] = next;
+    renderCustomer();
+  }
+  let isMember = false;
+  const memberToggleEl = document.getElementById('member-toggle');
+  const discountInfoEl = document.getElementById('discount-info');
+  const couponInfoEl = document.getElementById('coupon-info');
+  memberToggleEl.addEventListener('change', (e) => {
+    isMember = e.target.checked;
+    updateSummary();
+  });
+
+  function updateSummary(){
+    let total = 0, count = 0, discountableSubtotal = 0;
+
+    // 擦的保養品（下拉選單，各分類獨立）
+    Object.keys(categorySelections).forEach(subKey => {
+      const sel = categorySelections[subKey];
+      const item = items.find(i => i.id === sel.itemId);
+      if(!item) return;
+      const subtotal = item.price * sel.qty;
+      total += subtotal;
+      count += sel.qty;
+      if(isMember && item.discountable !== false){
+        discountableSubtotal += subtotal;
+      }
+    });
+
+    // 吃的保健食品
+    Object.keys(selections).forEach(id => {
+      const item = items.find(i => i.id === id);
+      if(!item) return;
+      const val = selections[id];
+      const calc = computeEatCalc(item, val);
+      total += calc.subtotal;
+      count += 1;
+      if(isMember && item.discountable !== false){
+        discountableSubtotal += calc.subtotal;
+      }
+    });
+
+    let finalTotal = total;
+    let discountApplied = 0;
+    if(isMember && discountableSubtotal > 0){
+      const rawDiscount = discountableSubtotal * 0.2;
+      discountApplied = Math.min(rawDiscount, 1000);
+      finalTotal = total - discountApplied;
+    }
+
+    // 折價券：門檻看「原價」（跟會員折扣各自獨立計算，不是拿折完的金額去判斷）
+    const MAX_COUPONS = 2;
+    const COUPON_VALUE = 100;
+    let couponUsable = 0;
+    let couponDiscount = 0;
+    if(isMember){
+      couponUsable = Math.min(MAX_COUPONS, Math.floor(total / 1000));
+      couponDiscount = couponUsable * COUPON_VALUE;
+      finalTotal = finalTotal - couponDiscount;
+    }
+
+    totalTextEl.textContent = fmt(total);
+    countTextEl.textContent = count > 0 ? `已選 ${count} 項` : '尚未選擇品項';
+
+    if(isMember && discountApplied > 0){
+      discountInfoEl.style.display = 'block';
+      discountInfoEl.textContent = `會員折扣 -${fmt(discountApplied)}`;
+    } else {
+      discountInfoEl.style.display = 'none';
+    }
+
+    const couponNoteEl = document.getElementById('coupon-note');
+    const finalTotalInfoEl = document.getElementById('final-total-info');
+    if(isMember){
+      couponInfoEl.style.display = 'block';
+      couponNoteEl.style.display = 'block';
+      if(couponUsable > 0){
+        couponInfoEl.textContent = `折價券折抵 -${fmt(couponDiscount)}（用了 ${couponUsable} 張）`;
+        couponNoteEl.textContent = `會員送 2 張 NT$100 折價券（滿NT$1000折NT$100），已折入實付金額`;
+      } else {
+        couponInfoEl.textContent = '折價券本次尚未達可折抵門檻，未折抵';
+        couponNoteEl.textContent = `會員送 2 張 NT$100 折價券（滿NT$1000折NT$100）`;
+      }
+    } else {
+      couponInfoEl.style.display = 'none';
+      couponNoteEl.style.display = 'none';
+    }
+
+    if(isMember && (discountApplied > 0 || couponDiscount > 0)){
+      finalTotalInfoEl.style.display = 'block';
+      finalTotalInfoEl.textContent = `實付金額 ${fmt(finalTotal)}`;
+    } else {
+      finalTotalInfoEl.style.display = 'none';
+    }
+  }
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    selections = {};
+    categorySelections = {};
+    isMember = false;
+    memberToggleEl.checked = false;
+    renderCustomer();
+  });
+
+  // ---------- 使用說明產生器 ----------
+  const AM_APPLY_ORDER = ['cleanser', 'toner', 'serum', 'cream-am', 'sunscreen'];
+  const PM_APPLY_ORDER = ['cleansing-oil', 'cleanser', 'toner', 'serum', 'cream-pm', 'functional'];
+
+  function stepLabel(key){
+    const found = APPLY_SUBS.find(s => s.key === key);
+    return found ? found.label : key;
+  }
+
+  function getCategorySelectedName(key){
+    const sel = categorySelections[key];
+    if(!sel) return null;
+    const item = items.find(i => i.id === sel.itemId);
+    return item ? item.name : null;
+  }
+
+  function buildUsageGuideText(){
+    const lines = [];
+
+    // 乳霜：如果只單獨選了早或晚其中一邊，另一邊也視為使用同一款
+    const creamAmName = getCategorySelectedName('cream-am');
+    const creamPmName = getCategorySelectedName('cream-pm');
+    let effectiveCreamAm = creamAmName;
+    let effectiveCreamPm = creamPmName;
+    let amCreamNote = '';
+    let pmCreamNote = '';
+    if(creamAmName && !creamPmName){
+      effectiveCreamPm = creamAmName;
+      pmCreamNote = '（早晚可使用同一款乳霜）';
+    }
+    if(creamPmName && !creamAmName){
+      effectiveCreamAm = creamPmName;
+      amCreamNote = '（早晚可使用同一款乳霜）';
+    }
+    function nameForStep(key){
+      if(key === 'cream-am') return effectiveCreamAm;
+      if(key === 'cream-pm') return effectiveCreamPm;
+      return getCategorySelectedName(key);
+    }
+
+    const amLines = [];
+    AM_APPLY_ORDER.forEach(key => {
+      const name = nameForStep(key);
+      if(name){
+        let line = `${amLines.length + 1}. ${stepLabel(key)}：${name}`;
+        if(key === 'cleanser'){
+          line += '（早上建議可用清水洗臉即可，或依習慣使用洗面乳）';
+        }
+        if(key === 'cream-am' && amCreamNote){
+          line += amCreamNote;
+        }
+        amLines.push(line);
+      }
+    });
+
+    const PM_USAGE_NOTES = {
+      'cleansing-oil': '（取10元硬幣大小的量，按摩後用清水沖掉）',
+      'cleanser':      '（取一顆黃豆大小，加水起泡後洗臉）',
+      'toner':         '（倒在化妝棉上，擦拭全臉）',
+      'serum':         '（按壓兩下取量）',
+      'functional':    '（局部點在痘痘或傷口上）',
+      'cream-pm':      '（取10元硬幣大小的量）',
+    };
+
+    const pmLines = [];
+    PM_APPLY_ORDER.forEach(key => {
+      const name = nameForStep(key);
+      if(name){
+        let line = `${pmLines.length + 1}. ${stepLabel(key)}：${name}`;
+        if(PM_USAGE_NOTES[key]) line += PM_USAGE_NOTES[key];
+        if(key === 'cream-pm' && pmCreamNote){
+          line += pmCreamNote;
+        }
+        pmLines.push(line);
+      }
+    });
+
+    const maskName = getCategorySelectedName('mask');
+
+    if(amLines.length){
+      lines.push('【早上保養步驟】');
+      lines.push(...amLines);
+      lines.push('');
+    }
+    if(pmLines.length){
+      lines.push('【晚上保養步驟】');
+      lines.push(...pmLines);
+      lines.push('');
+    }
+    if(maskName){
+      lines.push('【面膜】');
+      lines.push(`${maskName}（建議每週使用2-3次，潔膚後、擦精華液前使用）`);
+      lines.push('');
+    }
+
+    const eatIds = Object.keys(selections);
+    if(eatIds.length){
+      lines.push('【保健食品】');
+      eatIds.forEach(id => {
+        const item = items.find(i => i.id === id);
+        if(!item) return;
+        const val = selections[id];
+        if(eatItemUsesDoseMode(item) && val && typeof val === 'object'){
+          if(val.dailyDose){
+            lines.push(`・${item.name}：每天吃 ${val.dailyDose} ${item.unit || '顆'}，建議分早晚服用`);
+          } else {
+            lines.push(`・${item.name}：每天吃幾${item.unit || '顆'}請依現場說明，建議分早晚服用`);
+          }
+        } else {
+          lines.push(`・${item.name}：依指示服用，建議分早晚服用`);
+        }
+      });
+      lines.push('');
+    }
+
+    if(!amLines.length && !pmLines.length && !maskName && !eatIds.length){
+      return '尚未選擇任何品項。';
+    }
+
+    return lines.join('\n').trim();
+  }
+
+  const usageModalBackdrop = document.getElementById('usage-modal-backdrop');
+  const usageTextEl = document.getElementById('usage-text');
+
+  document.getElementById('usage-btn').addEventListener('click', () => {
+    usageTextEl.textContent = buildUsageGuideText();
+    usageModalBackdrop.classList.add('show');
+  });
+  document.getElementById('usage-close').addEventListener('click', () => {
+    usageModalBackdrop.classList.remove('show');
+  });
+  usageModalBackdrop.addEventListener('click', (e) => {
+    if(e.target === usageModalBackdrop) usageModalBackdrop.classList.remove('show');
+  });
+  document.getElementById('usage-copy').addEventListener('click', async () => {
+    const text = usageTextEl.textContent;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        await navigator.clipboard.writeText(text);
+      } else {
+        const range = document.createRange();
+        range.selectNodeContents(usageTextEl);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        sel.removeAllRanges();
+      }
+      showSaveToast('已複製');
+    }catch(e){
+      showSaveToast('複製失敗，請手動選取文字');
+    }
+  });
+
+  // ---------- 管理品項畫面 ----------
+  const applySubsectionsEl = document.getElementById('apply-subsections');
+  const listEatEl = document.getElementById('list-eat');
+  const inputName = document.getElementById('input-name');
+  const inputPrice = document.getElementById('input-price');
+  const inputCat = document.getElementById('input-cat');
+  const inputDuration = document.getElementById('input-duration');
+  const inputCount = document.getElementById('input-count');
+  const inputUnit = document.getElementById('input-unit');
+  const inputDiscountable = document.getElementById('input-discountable');
+  const fieldDuration = document.getElementById('field-duration');
+  const fieldEatInfo = document.getElementById('field-eat-info');
+  const modalBackdrop = document.getElementById('modal-backdrop');
+  const saveStatusEl = document.getElementById('save-status');
+
+  function buildCatOptions(){
+    inputCat.innerHTML = '';
+    MANAGE_SUBS.forEach(s => {
+      const opt = document.createElement('option');
+      opt.value = 'apply::' + s.key;
+      opt.textContent = '擦的－' + s.label;
+      inputCat.appendChild(opt);
+    });
+    const eatOpt = document.createElement('option');
+    eatOpt.value = 'eat::';
+    eatOpt.textContent = '吃的保健食品';
+    inputCat.appendChild(eatOpt);
+  }
+  buildCatOptions();
+
+  function renderManage(){
+    applySubsectionsEl.innerHTML = '';
+    MANAGE_SUBS.forEach(subDef => {
+      const subItems = items.filter(i => i.cat === 'apply' && i.sub === subDef.key);
+      const section = document.createElement('div');
+      section.className = 'sub-section';
+
+      const head = document.createElement('div');
+      head.className = 'sub-head';
+      head.innerHTML = `<span class="sub-label">${escapeHtml(subDef.label)}</span>`;
+      const addBtn = document.createElement('button');
+      addBtn.className = 'add-btn';
+      addBtn.textContent = '＋ 新增品項';
+      addBtn.addEventListener('click', () => openAddModal('apply', subDef.key));
+      head.appendChild(addBtn);
+      section.appendChild(head);
+
+      const list = document.createElement('div');
+      list.className = 'item-list';
+      if(subItems.length === 0){
+        list.innerHTML = '<div class="empty-hint boxed">尚無品項</div>';
+      } else {
+        subItems.forEach(i => list.appendChild(renderManageItem(i)));
+      }
+      section.appendChild(list);
+      applySubsectionsEl.appendChild(section);
+    });
+
+    listEatEl.innerHTML = '';
+    const eatItems = items.filter(i => i.cat === 'eat');
+    if(eatItems.length === 0){
+      listEatEl.innerHTML = '<div class="empty-hint boxed">尚無品項，點「＋ 新增品項」開始建立</div>';
+    } else {
+      eatItems.forEach(i => listEatEl.appendChild(renderManageItem(i)));
+    }
+  }
+
+  function renderManageItem(item){
+    const el = document.createElement('div');
+    el.className = 'manage-item';
+    const info = document.createElement('div');
+    info.className = 'info';
+    let metaParts = [`${fmt(item.price)} / 罐`];
+    if(item.cat === 'apply' && item.duration){ metaParts.push(`可用約 ${item.duration} 個月`); }
+    if(item.cat === 'eat' && item.count){ metaParts.push(`每罐 ${item.count} ${item.unit || '顆'}`); }
+    if(item.discountable === false){ metaParts.push('不可打折'); }
+    const metaHtml = metaParts.map(escapeHtml).join('<span class="sep">·</span>');
+    info.innerHTML = `<div class="name">${escapeHtml(item.name)}</div><div class="meta">${metaHtml}</div>`;
+    el.appendChild(info);
+
+    const editBtn = document.createElement('button');
+    editBtn.className = 'edit-btn';
+    editBtn.textContent = '編輯';
+    editBtn.addEventListener('click', () => openEditModal(item.id));
+    el.appendChild(editBtn);
+    return el;
+  }
+
+  document.getElementById('add-eat-btn').addEventListener('click', () => openAddModal('eat', ''));
+
+  function updateModalFieldsVisibility(){
+    const [cat] = inputCat.value.split('::');
+    fieldDuration.style.display = (cat === 'apply') ? 'block' : 'none';
+    fieldEatInfo.style.display = (cat === 'eat') ? 'block' : 'none';
+  }
+  inputCat.addEventListener('change', updateModalFieldsVisibility);
+
+  function openAddModal(cat, sub){
+    editingId = null;
+    document.getElementById('modal-title').textContent = '新增品項';
+    inputName.value = '';
+    inputPrice.value = '';
+    inputDuration.value = '';
+    inputCount.value = '';
+    inputUnit.value = '顆';
+    inputDiscountable.checked = true;
+    inputCat.value = cat === 'eat' ? 'eat::' : ('apply::' + (sub || MANAGE_SUBS[0].key));
+    document.getElementById('delete-wrap').style.display = 'none';
+    saveStatusEl.textContent = '';
+    updateModalFieldsVisibility();
+    modalBackdrop.classList.add('show');
+    setTimeout(() => inputName.focus(), 50);
+  }
+
+  function openEditModal(id){
+    const item = items.find(i => i.id === id);
+    if(!item) return;
+    editingId = id;
+    document.getElementById('modal-title').textContent = '編輯品項';
+    inputName.value = item.name;
+    inputPrice.value = item.price;
+    inputCat.value = item.cat === 'eat' ? 'eat::' : ('apply::' + item.sub);
+    inputDuration.value = item.duration != null ? item.duration : '';
+    inputCount.value = item.count != null ? item.count : '';
+    inputUnit.value = item.unit || '顆';
+    inputDiscountable.checked = item.discountable !== false;
+    document.getElementById('delete-wrap').style.display = 'block';
+    saveStatusEl.textContent = '';
+    updateModalFieldsVisibility();
+    modalBackdrop.classList.add('show');
+  }
+
+  function closeModal(){
+    modalBackdrop.classList.remove('show');
+    editingId = null;
+  }
+
+  document.getElementById('modal-cancel').addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', (e) => { if(e.target === modalBackdrop) closeModal(); });
+
+  document.getElementById('modal-save').addEventListener('click', () => {
+    const name = inputName.value.trim();
+    const price = parseFloat(inputPrice.value);
+    const [cat, sub] = inputCat.value.split('::');
+
+    if(!name){ inputName.focus(); return; }
+    if(isNaN(price) || price < 0){ inputPrice.focus(); return; }
+
+    const durationVal = inputDuration.value.trim() === '' ? null : inputDuration.value.trim();
+    const countVal = inputCount.value.trim() === '' ? null : parseFloat(inputCount.value);
+    const unitVal = inputUnit.value || '顆';
+    const discountableVal = inputDiscountable.checked;
+
+    if(editingId){
+      const item = items.find(i => i.id === editingId);
+      if(item){
+        item.name = name; item.price = price; item.cat = cat; item.sub = sub;
+        item.duration = cat === 'apply' ? durationVal : null;
+        item.count = cat === 'eat' ? countVal : null;
+        item.unit = cat === 'eat' ? unitVal : null;
+        item.discountable = discountableVal;
+        item.updatedAt = Date.now();
+      }
+    } else {
+      items.push({
+        id: 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000),
+        name, price, cat, sub,
+        duration: cat === 'apply' ? durationVal : null,
+        count: cat === 'eat' ? countVal : null,
+        unit: cat === 'eat' ? unitVal : null,
+        discountable: discountableVal,
+        updatedAt: Date.now(),
+      });
+    }
+
+    saveItems();
+    closeModal();
+    renderManage();
+    showSaveToast('已儲存');
+  });
+
+  document.getElementById('modal-delete').addEventListener('click', () => {
+    if(!editingId) return;
+    items = items.filter(i => i.id !== editingId);
+    delete selections[editingId];
+    Object.keys(categorySelections).forEach(subKey => {
+      if(categorySelections[subKey].itemId === editingId) delete categorySelections[subKey];
+    });
+    saveItems();
+    closeModal();
+    renderManage();
+    showSaveToast('已刪除');
+  });
+
+  // ---------- init ----------
+  items = loadItems();
+  showScreen('customer'); // 先用本機資料立即顯示畫面
+  syncFromCloudInBackground().then(() => {
+    saveItems(); // 跟雲端合併好之後，才把最終結果回存，避免用本機舊資料蓋掉雲端的修改
+  });
+})();
+
+// 註冊 Service Worker：第一次連網打開後會把整個工具存起來，之後沒有網路也能開啟使用
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
