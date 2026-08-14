@@ -295,7 +295,61 @@
     display:flex;
     align-items:center;
     gap: 11px;
+    flex-wrap: wrap;
   }
+  .tier-qty-select{
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 13px;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: inherit;
+  }
+  .tier-qty-select:focus{ outline:none; border-color: var(--accent); }
+  .tier-chip-row{
+    width: 100%;
+    display:flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tier-chip{
+    padding: 7px 13px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    font-family: inherit;
+  }
+  .tier-chip.active{
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .tier-qty-input-wrap{
+    display:flex;
+    align-items:center;
+    gap: 6px;
+    flex-shrink:0;
+  }
+  .tier-qty-input{
+    width: 68px;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: inherit;
+    text-align: center;
+  }
+  .tier-qty-input:focus{ outline:none; border-color: var(--accent); }
+  .tier-qty-input-label{ font-size: 13px; color: var(--ink-soft); }
   .dropdown-row .selected-detail .meta{
     flex:1;
     min-width:0;
@@ -521,7 +575,7 @@
         <div class="coupon-note" id="coupon-note" style="display:none;"></div>
       </div>
       <div class="action-buttons">
-        <button class="clear-btn" id="usage-btn">使用說明</button>
+        <button class="clear-btn" id="usage-btn">匯出使用說明</button>
         <button class="clear-btn" id="clear-btn">清空重新選</button>
       </div>
     </div>
@@ -589,6 +643,11 @@
       <label>可使用幾個月（顯示給客人看，可留空；可填範圍如 2-3）</label>
       <input type="text" id="input-duration" placeholder="例如：2 或 2-3">
     </div>
+    <div class="field" id="field-tiers">
+      <label>數量優惠（選填，買越多單價越低時使用）</label>
+      <input type="text" id="input-tiers" placeholder="格式：數量:單價，用逗號分隔，例如 20:200,40:180,60:160">
+      <div style="font-size:11px;color:#a89d8c;margin-top:6px;">意思是買到該數量（含）以上，單價改用後面的價格。不填就是單一價格，不會有優惠。</div>
+    </div>
     <div class="field" id="field-eat-info" style="display:none;">
       <label>每罐含量（填了才能在客人計價時自動換算罐數）</label>
       <div class="row2">
@@ -596,6 +655,8 @@
           <select id="input-unit">
             <option value="顆">顆</option>
             <option value="匙">匙</option>
+            <option value="份">份</option>
+            <option value="包">包</option>
           </select>
         </div>
         <div>
@@ -653,11 +714,12 @@
   ];
 
   const defaultItems = [
-    { id: 'a1', name: '溫和卸妝乳', price: 780, cat: 'apply', sub: 'cleansing-oil', duration: null },
     { id: 'a2', name: '膠原修護精華', price: 1200, cat: 'apply', sub: 'serum', duration: 2 },
-    { id: 'e1', name: 'skin膚亮膠原飲', price: 650, cat: 'eat', sub: '', count: 30, unit: '顆' },
     { id: 'e2', name: '魚油', price: 890, cat: 'eat', sub: '', count: 60, unit: '顆' },
   ];
+
+  // 這些品項已經被要求刪除，就算舊的本機資料裡還有，載入時也會自動移除
+  const SEED_REMOVE_IDS = ['a1', 'e1'];
 
   // 首次載入或更新程式後，會自動把這批品項補進既有的品項庫（不會重複、不會覆蓋你已編輯的內容）。
   const SEED_ITEMS = [
@@ -670,6 +732,7 @@
     { id: 'seed-toner-3',     name: '平衡化妝水',     price: 690,  cat: 'apply', sub: 'toner', duration: '2-3' },
     { id: 'seed-toner-4',     name: '時光金鑰化妝水', price: 3950, cat: 'apply', sub: 'toner', duration: '2-3' },
     { id: 'seed-serum-1',     name: '安敏精華液',     price: 3500, cat: 'apply', sub: 'serum', duration: '1-1.5' },
+    { id: 'seed-serum-2',     name: '膠原精華',       price: 400,  cat: 'apply', sub: 'serum', duration: null },
     { id: 'seed-cream-1',     name: '水潤凝霜',       price: 1390, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
     { id: 'seed-cream-2',     name: '賦活乳霜',       price: 2420, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
     { id: 'seed-cream-3',     name: '緊緻彈力霜',     price: 2940, cat: 'apply', sub: 'cream-both', duration: '1-1.5' },
@@ -680,6 +743,25 @@
     { id: 'seed-sunscreen-1', name: '多重防曬乳',     price: 1280, cat: 'apply', sub: 'sunscreen', duration: null },
     { id: 'seed-sunscreen-2', name: 'BR無色防曬乳',   price: 1380, cat: 'apply', sub: 'sunscreen', duration: null },
     { id: 'seed-functional-1', name: '痘安瓶',         price: 500,  cat: 'apply', sub: 'functional', duration: null },
+    { id: 'seed-mask-1', name: '面膜', price: 300, cat: 'apply', sub: 'mask', duration: null,
+      tiers: [
+        { minQty: 20,  price: 200 },
+        { minQty: 40,  price: 180 },
+        { minQty: 60,  price: 160 },
+        { minQty: 100, price: 120 },
+        { minQty: 400, price: 100 },
+      ]
+    },
+    { id: 'seed-eat-3',  name: '蛋白素 原味',   price: 1890, cat: 'eat', sub: '', count: 113, unit: '匙' },
+    { id: 'seed-eat-4',  name: '蛋白素口味',    price: 995,  cat: 'eat', sub: '', count: 56,  unit: '匙' },
+    { id: 'seed-eat-5',  name: 'Double X',      price: 2400, cat: 'eat', sub: '', count: 62,  unit: '份' },
+    { id: 'seed-eat-6',  name: '維生素A',       price: 730,  cat: 'eat', sub: '', count: 110, unit: '顆' },
+    { id: 'seed-eat-7',  name: '維生素C',       price: 925,  cat: 'eat', sub: '', count: 60,  unit: '顆' },
+    { id: 'seed-eat-8',  name: '維生素B',       price: 990,  cat: 'eat', sub: '', count: 120, unit: '顆' },
+    { id: 'seed-eat-9',  name: '益生菌 30入',   price: 1650, cat: 'eat', sub: '', count: 30,  unit: '包' },
+    { id: 'seed-eat-10', name: '益生菌 90入',   price: 4695, cat: 'eat', sub: '', count: 90,  unit: '包' },
+    { id: 'seed-eat-11', name: '維生素E',       price: 1380, cat: 'eat', sub: '', count: 60,  unit: '顆' },
+    { id: 'seed-eat-12', name: '月見草',         price: 1925, cat: 'eat', sub: '', count: 120, unit: '顆' },
   ];
 
   let items = [];
@@ -728,6 +810,11 @@
     }catch(e){
       base = defaultItems.slice();
     }
+    // 移除已經被要求刪除的品項（就算舊資料裡還留著）
+    const beforeRemoveCount = base.length;
+    base = base.filter(i => !SEED_REMOVE_IDS.includes(i.id));
+    const removed = base.length !== beforeRemoveCount;
+
     // 自動補上新加入的預設品項（只補缺少的，不覆蓋、不重複）
     const existingIds = new Set(base.map(i => i.id));
     let added = false;
@@ -737,7 +824,7 @@
         added = true;
       }
     });
-    if(added){
+    if(added || removed){
       try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(base)); }catch(e){ /* ignore */ }
     }
     return base;
@@ -859,6 +946,18 @@
     return subItems.find(i => i.id === sel.itemId) || null;
   }
 
+  // 數量優惠：買到某個數量以上，單價改用優惠價；沒設定優惠就是原價
+  function getApplyUnitPrice(item, qty){
+    if(item.tiers && item.tiers.length){
+      let price = item.price;
+      item.tiers.forEach(t => {
+        if(qty >= t.minQty) price = t.price;
+      });
+      return price;
+    }
+    return item.price;
+  }
+
   function setCategorySelection(subKey, itemId){
     if(itemId){
       categorySelections[subKey] = { itemId, qty: 1 };
@@ -881,6 +980,11 @@
   }
 
   function renderDropdownRow(subKey, label, subItems){
+    // 只有一款品項、而且有設定數量優惠時，跳過「先選品項」，直接選片數
+    if(subItems.length === 1 && subItems[0].tiers && subItems[0].tiers.length){
+      return renderDirectTierRow(subKey, label, subItems[0]);
+    }
+
     const row = document.createElement('div');
     const selectedItem = getCategorySelectedItem(subKey, subItems);
     row.className = 'dropdown-row' + (selectedItem ? ' selected' : '');
@@ -915,6 +1019,7 @@
 
     if(selectedItem){
       const qty = (categorySelections[subKey] && categorySelections[subKey].qty) || 1;
+      const unitPrice = getApplyUnitPrice(selectedItem, qty);
       const detail = document.createElement('div');
       detail.className = 'selected-detail';
 
@@ -926,28 +1031,210 @@
       meta.innerHTML = metaHtml;
       detail.appendChild(meta);
 
-      const qtyControl = document.createElement('div');
-      qtyControl.className = 'qty-control';
-      const minus = document.createElement('button');
-      minus.textContent = '−';
-      minus.addEventListener('click', () => changeCategoryQty(subKey, -1));
-      const num = document.createElement('span');
-      num.className = 'qty-num';
-      num.textContent = qty;
-      const plus = document.createElement('button');
-      plus.textContent = '＋';
-      plus.addEventListener('click', () => changeCategoryQty(subKey, 1));
-      qtyControl.appendChild(minus);
-      qtyControl.appendChild(num);
-      qtyControl.appendChild(plus);
-      detail.appendChild(qtyControl);
+      if(selectedItem.tiers && selectedItem.tiers.length){
+        const qtyOptions = [1].concat(selectedItem.tiers.map(t => t.minQty));
+        const chipRow = document.createElement('div');
+        chipRow.className = 'tier-chip-row';
+        qtyOptions.forEach(q => {
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'tier-chip' + (q === qty ? ' active' : '');
+          chip.textContent = q + '片';
+          chip.addEventListener('click', (e) => {
+            e.stopPropagation();
+            categorySelections[subKey].qty = q;
+            renderCustomer();
+          });
+          chipRow.appendChild(chip);
+        });
+        detail.appendChild(chipRow);
+
+        const qtyInputWrap = document.createElement('div');
+        qtyInputWrap.className = 'tier-qty-input-wrap';
+        const qtyInputLabelFront = document.createElement('span');
+        qtyInputLabelFront.className = 'tier-qty-input-label';
+        qtyInputLabelFront.textContent = '或直接輸入';
+        const qtyInput = document.createElement('input');
+        qtyInput.type = 'number';
+        qtyInput.className = 'tier-qty-input';
+        qtyInput.min = '1';
+        qtyInput.id = 'tier-qty-input-' + subKey;
+        qtyInput.value = qty;
+        qtyInput.addEventListener('click', (e) => { e.stopPropagation(); qtyInput.select(); });
+        qtyInput.addEventListener('focus', () => qtyInput.select());
+        qtyInput.addEventListener('input', (e) => {
+          const num = parseInt(e.target.value, 10);
+          const newQty = (num && num > 0) ? num : 1;
+          categorySelections[subKey].qty = newQty;
+          const newUnitPrice = getApplyUnitPrice(selectedItem, newQty);
+          const subtotalEl = document.getElementById('tier-subtotal-' + subKey);
+          const hintEl = document.getElementById('tier-hint-' + subKey);
+          if(subtotalEl) subtotalEl.textContent = fmt(newUnitPrice * newQty);
+          if(hintEl){
+            if(newUnitPrice !== selectedItem.price){
+              hintEl.style.display = 'block';
+              hintEl.textContent = `已達數量優惠：每片改為 ${fmt(newUnitPrice)}`;
+            } else {
+              hintEl.style.display = 'none';
+            }
+          }
+          updateSummary();
+        });
+        const qtyInputLabel = document.createElement('span');
+        qtyInputLabel.className = 'tier-qty-input-label';
+        qtyInputLabel.textContent = '片';
+        qtyInputWrap.appendChild(qtyInputLabelFront);
+        qtyInputWrap.appendChild(qtyInput);
+        qtyInputWrap.appendChild(qtyInputLabel);
+        detail.appendChild(qtyInputWrap);
+      } else {
+        const qtyControl = document.createElement('div');
+        qtyControl.className = 'qty-control';
+        const minus = document.createElement('button');
+        minus.textContent = '−';
+        minus.addEventListener('click', () => changeCategoryQty(subKey, -1));
+        const num = document.createElement('span');
+        num.className = 'qty-num';
+        num.textContent = qty;
+        const plus = document.createElement('button');
+        plus.textContent = '＋';
+        plus.addEventListener('click', () => changeCategoryQty(subKey, 1));
+        qtyControl.appendChild(minus);
+        qtyControl.appendChild(num);
+        qtyControl.appendChild(plus);
+        detail.appendChild(qtyControl);
+      }
 
       const subtotal = document.createElement('div');
       subtotal.className = 'subtotal inline';
-      subtotal.textContent = fmt(selectedItem.price * qty);
+      if(selectedItem.tiers && selectedItem.tiers.length){
+        subtotal.id = 'tier-subtotal-' + subKey;
+      }
+      subtotal.textContent = fmt(unitPrice * qty);
       detail.appendChild(subtotal);
 
       row.appendChild(detail);
+
+      if(selectedItem.tiers && selectedItem.tiers.length){
+        const tierHint = document.createElement('div');
+        tierHint.className = 'bottle-hint';
+        tierHint.id = 'tier-hint-' + subKey;
+        if(unitPrice !== selectedItem.price){
+          tierHint.textContent = `已達數量優惠：每片改為 ${fmt(unitPrice)}`;
+        } else {
+          tierHint.style.display = 'none';
+        }
+        row.appendChild(tierHint);
+      }
+    }
+
+    return row;
+  }
+
+  // 只有一款品項且有數量優惠時使用：不用先選品項，直接點片數
+  function renderDirectTierRow(subKey, label, item){
+    const sel = categorySelections[subKey];
+    const isSelected = !!sel;
+    const qty = isSelected ? sel.qty : 0;
+
+    const row = document.createElement('div');
+    row.className = 'dropdown-row' + (isSelected ? ' selected' : '');
+
+    const labelEl = document.createElement('div');
+    labelEl.className = 'row-label';
+    labelEl.innerHTML = `<span>${escapeHtml(label)}</span>` + (isSelected ? '<span class="sel-dot"></span>' : '');
+    row.appendChild(labelEl);
+
+    if(!isSelected){
+      const hint = document.createElement('div');
+      hint.className = 'empty-hint';
+      hint.style.cssText = 'text-align:left;padding:0 0 8px;';
+      hint.textContent = '尚未選擇';
+      row.appendChild(hint);
+    }
+
+    const qtyOptions = [1].concat(item.tiers.map(t => t.minQty));
+    const chipRow = document.createElement('div');
+    chipRow.className = 'tier-chip-row';
+    qtyOptions.forEach(q => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'tier-chip' + (isSelected && q === qty ? ' active' : '');
+      chip.textContent = q + '片';
+      chip.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if(isSelected && qty === q){
+          delete categorySelections[subKey];
+        } else {
+          categorySelections[subKey] = { itemId: item.id, qty: q };
+        }
+        renderCustomer();
+      });
+      chipRow.appendChild(chip);
+    });
+    row.appendChild(chipRow);
+
+    if(isSelected){
+      const unitPrice = getApplyUnitPrice(item, qty);
+      const detail = document.createElement('div');
+      detail.className = 'selected-detail';
+
+      const qtyInputWrap = document.createElement('div');
+      qtyInputWrap.className = 'tier-qty-input-wrap';
+      const qtyInputLabelFront = document.createElement('span');
+      qtyInputLabelFront.className = 'tier-qty-input-label';
+      qtyInputLabelFront.textContent = '或直接輸入';
+      const qtyInput = document.createElement('input');
+      qtyInput.type = 'number';
+      qtyInput.className = 'tier-qty-input';
+      qtyInput.min = '1';
+      qtyInput.id = 'tier-qty-input-' + subKey;
+      qtyInput.value = qty;
+      qtyInput.addEventListener('click', (e) => { e.stopPropagation(); qtyInput.select(); });
+      qtyInput.addEventListener('focus', () => qtyInput.select());
+      qtyInput.addEventListener('input', (e) => {
+        const num = parseInt(e.target.value, 10);
+        const newQty = (num && num > 0) ? num : 1;
+        categorySelections[subKey].qty = newQty;
+        const newUnitPrice = getApplyUnitPrice(item, newQty);
+        const subtotalEl = document.getElementById('tier-subtotal-' + subKey);
+        const hintEl = document.getElementById('tier-hint-' + subKey);
+        if(subtotalEl) subtotalEl.textContent = fmt(newUnitPrice * newQty);
+        if(hintEl){
+          if(newUnitPrice !== item.price){
+            hintEl.style.display = 'block';
+            hintEl.textContent = `已達數量優惠：每片改為 ${fmt(newUnitPrice)}`;
+          } else {
+            hintEl.style.display = 'none';
+          }
+        }
+        updateSummary();
+      });
+      const qtyInputLabel = document.createElement('span');
+      qtyInputLabel.className = 'tier-qty-input-label';
+      qtyInputLabel.textContent = '片';
+      qtyInputWrap.appendChild(qtyInputLabelFront);
+      qtyInputWrap.appendChild(qtyInput);
+      qtyInputWrap.appendChild(qtyInputLabel);
+      detail.appendChild(qtyInputWrap);
+
+      const subtotal = document.createElement('div');
+      subtotal.className = 'subtotal inline';
+      subtotal.id = 'tier-subtotal-' + subKey;
+      subtotal.textContent = fmt(unitPrice * qty);
+      detail.appendChild(subtotal);
+
+      row.appendChild(detail);
+
+      const tierHint = document.createElement('div');
+      tierHint.className = 'bottle-hint';
+      tierHint.id = 'tier-hint-' + subKey;
+      if(unitPrice !== item.price){
+        tierHint.textContent = `已達數量優惠：每片改為 ${fmt(unitPrice)}`;
+      } else {
+        tierHint.style.display = 'none';
+      }
+      row.appendChild(tierHint);
     }
 
     return row;
@@ -1149,7 +1436,8 @@
       const sel = categorySelections[subKey];
       const item = items.find(i => i.id === sel.itemId);
       if(!item) return;
-      const subtotal = item.price * sel.qty;
+      const unitPrice = getApplyUnitPrice(item, sel.qty);
+      const subtotal = unitPrice * sel.qty;
       total += subtotal;
       count += sel.qty;
       if(isMember && item.discountable !== false){
@@ -1178,13 +1466,13 @@
       finalTotal = total - discountApplied;
     }
 
-    // 折價券：門檻看「原價」（跟會員折扣各自獨立計算，不是拿折完的金額去判斷）
+    // 折價券：門檻只看「可打折品項」的金額（不可打折的品項，折價券也不能用在它身上）
     const MAX_COUPONS = 2;
     const COUPON_VALUE = 100;
     let couponUsable = 0;
     let couponDiscount = 0;
     if(isMember){
-      couponUsable = Math.min(MAX_COUPONS, Math.floor(total / 1000));
+      couponUsable = Math.min(MAX_COUPONS, Math.floor(discountableSubtotal / 1000));
       couponDiscount = couponUsable * COUPON_VALUE;
       finalTotal = finalTotal - couponDiscount;
     }
@@ -1233,7 +1521,7 @@
 
   // ---------- 使用說明產生器 ----------
   const AM_APPLY_ORDER = ['cleanser', 'toner', 'serum', 'cream-am', 'sunscreen'];
-  const PM_APPLY_ORDER = ['cleansing-oil', 'cleanser', 'toner', 'serum', 'cream-pm', 'functional'];
+  const PM_APPLY_ORDER = ['cleansing-oil', 'cleanser', 'toner', 'mask', 'serum', 'cream-pm', 'functional'];
 
   function stepLabel(key){
     const found = APPLY_SUBS.find(s => s.key === key);
@@ -1245,6 +1533,11 @@
     if(!sel) return null;
     const item = items.find(i => i.id === sel.itemId);
     return item ? item.name : null;
+  }
+
+  function getCategorySelectedItemId(key){
+    const sel = categorySelections[key];
+    return sel ? sel.itemId : null;
   }
 
   function buildUsageGuideText(){
@@ -1290,25 +1583,33 @@
       'cleansing-oil': '（取10元硬幣大小的量，按摩後用清水沖掉）',
       'cleanser':      '（取一顆黃豆大小，加水起泡後洗臉）',
       'toner':         '（倒在化妝棉上，擦拭全臉）',
+      'mask':          '（敷20至30分鐘後，用清水洗掉）',
       'serum':         '（按壓兩下取量）',
       'functional':    '（局部點在痘痘或傷口上）',
       'cream-pm':      '（取10元硬幣大小的量）',
     };
+    // 這幾款精華液使用方式不同，不套用「按壓兩下取量」這個通用說明
+    // 用品項代號比對（比對名稱容易因為打法不同而失效）
+    const SERUM_NO_NOTE_IDS = ['seed-serum-1', 'seed-serum-2'];
+    const SERUM_NO_NOTE_NAMES = ['安敏精華液', '膠原精華']; // 備援：萬一代號對不上，名稱完全相符也算
 
     const pmLines = [];
     PM_APPLY_ORDER.forEach(key => {
       const name = nameForStep(key);
       if(name){
         let line = `${pmLines.length + 1}. ${stepLabel(key)}：${name}`;
-        if(PM_USAGE_NOTES[key]) line += PM_USAGE_NOTES[key];
+        const selectedId = getCategorySelectedItemId(key);
+        const skipNote = key === 'serum' && (
+          SERUM_NO_NOTE_IDS.includes(selectedId) ||
+          SERUM_NO_NOTE_NAMES.includes((name || '').trim())
+        );
+        if(PM_USAGE_NOTES[key] && !skipNote) line += PM_USAGE_NOTES[key];
         if(key === 'cream-pm' && pmCreamNote){
           line += pmCreamNote;
         }
         pmLines.push(line);
       }
     });
-
-    const maskName = getCategorySelectedName('mask');
 
     if(amLines.length){
       lines.push('【早上保養步驟】');
@@ -1318,11 +1619,6 @@
     if(pmLines.length){
       lines.push('【晚上保養步驟】');
       lines.push(...pmLines);
-      lines.push('');
-    }
-    if(maskName){
-      lines.push('【面膜】');
-      lines.push(`${maskName}（建議每週使用2-3次，潔膚後、擦精華液前使用）`);
       lines.push('');
     }
 
@@ -1346,7 +1642,7 @@
       lines.push('');
     }
 
-    if(!amLines.length && !pmLines.length && !maskName && !eatIds.length){
+    if(!amLines.length && !pmLines.length && !eatIds.length){
       return '尚未選擇任何品項。';
     }
 
@@ -1393,10 +1689,12 @@
   const inputPrice = document.getElementById('input-price');
   const inputCat = document.getElementById('input-cat');
   const inputDuration = document.getElementById('input-duration');
+  const inputTiers = document.getElementById('input-tiers');
   const inputCount = document.getElementById('input-count');
   const inputUnit = document.getElementById('input-unit');
   const inputDiscountable = document.getElementById('input-discountable');
   const fieldDuration = document.getElementById('field-duration');
+  const fieldTiers = document.getElementById('field-tiers');
   const fieldEatInfo = document.getElementById('field-eat-info');
   const modalBackdrop = document.getElementById('modal-backdrop');
   const saveStatusEl = document.getElementById('save-status');
@@ -1479,9 +1777,33 @@
   function updateModalFieldsVisibility(){
     const [cat] = inputCat.value.split('::');
     fieldDuration.style.display = (cat === 'apply') ? 'block' : 'none';
+    fieldTiers.style.display = (cat === 'apply') ? 'block' : 'none';
     fieldEatInfo.style.display = (cat === 'eat') ? 'block' : 'none';
   }
   inputCat.addEventListener('change', updateModalFieldsVisibility);
+
+  function tiersToText(tiers){
+    if(!tiers || !tiers.length) return '';
+    return tiers.map(t => `${t.minQty}:${t.price}`).join(',');
+  }
+  function parseTiersText(text){
+    const trimmed = (text || '').trim();
+    if(!trimmed) return null;
+    const tiers = [];
+    trimmed.split(',').forEach(part => {
+      const seg = part.trim();
+      if(!seg) return;
+      const [qtyStr, priceStr] = seg.split(':');
+      const minQty = parseFloat(qtyStr);
+      const price = parseFloat(priceStr);
+      if(!isNaN(minQty) && !isNaN(price)){
+        tiers.push({ minQty, price });
+      }
+    });
+    if(!tiers.length) return null;
+    tiers.sort((a, b) => a.minQty - b.minQty);
+    return tiers;
+  }
 
   function openAddModal(cat, sub){
     editingId = null;
@@ -1489,6 +1811,7 @@
     inputName.value = '';
     inputPrice.value = '';
     inputDuration.value = '';
+    inputTiers.value = '';
     inputCount.value = '';
     inputUnit.value = '顆';
     inputDiscountable.checked = true;
@@ -1509,6 +1832,7 @@
     inputPrice.value = item.price;
     inputCat.value = item.cat === 'eat' ? 'eat::' : ('apply::' + item.sub);
     inputDuration.value = item.duration != null ? item.duration : '';
+    inputTiers.value = tiersToText(item.tiers);
     inputCount.value = item.count != null ? item.count : '';
     inputUnit.value = item.unit || '顆';
     inputDiscountable.checked = item.discountable !== false;
@@ -1535,6 +1859,7 @@
     if(isNaN(price) || price < 0){ inputPrice.focus(); return; }
 
     const durationVal = inputDuration.value.trim() === '' ? null : inputDuration.value.trim();
+    const tiersVal = cat === 'apply' ? parseTiersText(inputTiers.value) : null;
     const countVal = inputCount.value.trim() === '' ? null : parseFloat(inputCount.value);
     const unitVal = inputUnit.value || '顆';
     const discountableVal = inputDiscountable.checked;
@@ -1544,6 +1869,7 @@
       if(item){
         item.name = name; item.price = price; item.cat = cat; item.sub = sub;
         item.duration = cat === 'apply' ? durationVal : null;
+        item.tiers = tiersVal;
         item.count = cat === 'eat' ? countVal : null;
         item.unit = cat === 'eat' ? unitVal : null;
         item.discountable = discountableVal;
@@ -1554,6 +1880,7 @@
         id: 'item_' + Date.now() + '_' + Math.floor(Math.random()*1000),
         name, price, cat, sub,
         duration: cat === 'apply' ? durationVal : null,
+        tiers: tiersVal,
         count: cat === 'eat' ? countVal : null,
         unit: cat === 'eat' ? unitVal : null,
         discountable: discountableVal,
